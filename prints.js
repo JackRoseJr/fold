@@ -19,6 +19,8 @@ const stripes = (b, n = 14) => (g, S) => { g.fillStyle = b; for (let i = 0; i < 
 const own = (name, c, back, draw) => ({ name, c, back, draw, own: true });
 /* a paper with any two colours, made when it is asked for */
 root.pairPaper = (a, b) => { const k = 'two' + (a + b).replace(/[^0-9a-z]/gi, ''); if (!PAPERS[k]) PAPERS[k] = own('Coloured paper', a, b); return k; };
+/* card in every pen colour, the same on both sides, for pop-up cards and paper chains */
+for (const [k, c] of Object.entries({ k: '#26252b', w: '#f3efe7', r: '#d8352b', y: '#f7c92f', g: '#43a052', b: '#2a7de1', o: '#f58a1f', p: '#f7a1b8', n: '#8a5a3b', v: '#8e5bd0', a: '#a9b0ba', c: '#5cc3dc', t: '#d9b48a', d: '#4a4f59', l: '#a6dd6a', m: '#e4007c', e: '#f4efe6', s: '#7a3b1d', night: '#14264d', wine: '#7a1230', dusk: '#4a1020', wood: '#2f6b2f', lake: '#1d5e8c', cream: '#f5d77a', air: '#bfe6f7' })) PAPERS['card_' + k] = own('Coloured card', c, c);
 /* the pens */
 const PENS = root.PENS = { ink: '#1d1a24', white: '#fffdf8', blush: 'rgba(255,120,140,.62)', pink: '#f08aa8', red: '#d6283a', orange: '#ef8a1f', yellow: '#f7c62f', gold: '#e2a92c', green: '#4d9a45', lime: '#a5cf4a', sky: '#62b5ea', blue: '#2a67b5', navy: '#22315e', purple: '#7d53ab', lilac: '#c4a6e6', brown: '#6d4326', tan: '#cf9a62', cream: '#fbe6c0', gray: '#8a8d96', silver: '#c6cad2', black: '#1d1a24', mouth: '#8c1f33', tongue: '#f2738c', mint: '#a7e0c8', peach: '#ffc2a1', choc: '#5b3420', sun: '#f3b61f', leaf: '#6a9a35', violet: '#8e5bd0', crimson: '#c31f2b', plum: '#7f52a5', rose: '#e0607e', snow: '#fffdf8' };
 /* coloured printer paper, the same on both sides, for the airplanes */
