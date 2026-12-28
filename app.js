@@ -117,18 +117,18 @@ function thumb() {
 }
 
 /* ---------- opening a model ---------- */
-let opening = null; const lacks = m => m.g && !m.tried ? [...new Set(m.g.phases.filter(p => p.kind === 'sim').map(p => p.key))].filter(k => !SIMRAW[k]) : [];
+let opening = null, arrived; const opened = new Promise(r => { arrived = r; }); const lacks = m => m.g && !m.tried ? [...new Set(m.g.phases.filter(p => p.kind === 'sim').map(p => p.key))].filter(k => !SIMRAW[k]) : [];
 function build(m) { if (!m.g) { m.g = m.make(); m.g.phases.forEach(p => { if (p.kind === 'sim') p.key = Fold.simKey(m.g, p); }); } return m; }
 async function ready(m) { const L = lacks(build(m)); if (L.length) await Promise.all(L.map(k => fetch(`sims/${k}.json`).then(r => { if (!r.ok) throw Error(k); return r.json(); }).then(v => { SIMRAW[k] = v; }).catch(e => console.warn('no frames for', e.message)))); m.tried = true; return m; }
 window.readyOf = id => ready(find(id)).then(() => true);
 function mesh(st) { const uv = new Float32Array(sheet.n * 2); for (let v = 0; v < sheet.n; v++) { uv[2 * v] = sheet.p[2 * v] / G.w + .5; uv[2 * v + 1] = sheet.p[2 * v + 1] / G.h + .5; } st.setMesh(uv, sheet.tri, [G.w, G.h]); }
 function dress(st, S) { const up = item.up === 'white', own = G.colors && paper === item.paper, a = own ? Prints.pieces(G, S, 0) : Prints.side(paper, S), w = own ? Prints.pieces(G, S, 1) : Prints.white(16, PAPERS[paper].back || (paper === 'letter' ? '#f4f4f0' : 0)), n = parseInt(PAPERS[paper].c.slice(1), 16); st.up = up ? 1 : 0; st.image('A', up ? w : a, { srgb: true, flip: true, repeat: true }); st.image('B', up ? a : w, { srgb: true, flip: true, repeat: true }); st.tint = [n >> 16, n >> 8 & 255, n & 255].map(v => (v / 255) ** 2.2 * .3 + .03); /* a white pen on dark paper */ st.pen = (n >> 16) * .3 + (n >> 8 & 255) * .6 + (n & 255) * .1 < 74 ? '#f2eee4' : '#1d1a24'; st.penned = ''; }
 function load(id, x = 0, run = false) {
-  const next = build(find(id) || MODELS[0]); if (lacks(next).length) { opening = id; ready(next).then(() => { if (opening === id) load(id, x, run); }); return; } opening = null;
+  const next = build(find(id) || MODELS[0]); if (lacks(next).length) { opening = id; if (stage) $('wait').hidden = false; return ready(next).then(() => opening === id ? load(id, x, run) : null); } opening = null; if (stage) $('wait').hidden = true;
   playing = false; target = null; item = next; if (!item.steps) { item.sheet = new Sheet(item.g, SIMS); item.steps = schedule(item.g); } G = item.g; sheet = item.sheet; steps = item.steps; paper = store.get('paper-' + item.id, item.paper); if (!PAPERS[paper]) paper = item.paper;
   turn = { yaw: 0, pitch: 0, zoom: 1 }; $('reset').hidden = true; at = clamp(x, 0, steps.length); shown = marksKey = ''; $('name').textContent = item.name; $('about').textContent = item.about; $('facts').textContent = item.facts || ''; $('facts').hidden = !item.facts; const key = item.plan && item.plan.k; $('keyfold').hidden = !key; $('keyfold').open = false; $('keyfold').lastElementChild.textContent = key ? key.replace(/\s*\[\d+\]/g, '') : ''; $('back').hidden = !cameFrom; if (cameFrom) $('back').textContent = `Back to ${cameFrom.name}, step ${cameFrom.step}`; $('bar').max = steps.length; strip(); swatches();
   if (stage) { stage.marked = ''; mesh(stage); dress(stage, stage.phone ? 1024 : 2048); cam = null; dirty = true; } $('view').setAttribute('aria-label', `Folding a ${item.name.toLowerCase()} from paper on a table`); store.set('last', item.id); label();
-  if (run) { playing = true; label(); }
+  if (run) { playing = true; label(); } arrived();
 }
 const chips = {}; function swatches() { const g = $('papers'); if (g.children.length < 2) { g.insertAdjacentHTML('beforeend', Object.entries(PAPERS).filter(([, p]) => !p.own).map(([k, p]) => `<button data-p="${k}" aria-label="${p.name}" title="${p.name}"><i style="background-color:${p.c}"></i></button>`).join('')); for (const b of g.querySelectorAll('button')) if (PAPERS[b.dataset.p].draw) b.firstChild.style.backgroundImage = `url(${Prints.side(b.dataset.p, 256).toDataURL('image/jpeg', .85)})`; } g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === paper)); }
 
@@ -189,7 +189,7 @@ function ticks() { document.querySelector(`#shelves [data-id="${item.id}"]`)?.cl
 /* ---------- going between the shelves and the table ---------- */
 let shelfY = 0;
 function show(id, run) {
-  const b = !!id; if (b && $('build').hidden) shelfY = scrollY; $('home').hidden = b; $('build').hidden = !b; if (b) { cameFrom = null; load(id, 0, false); table().then(() => { if (stage && run && item.id === id) { playing = true; label(); } }); document.title = find(id).name + ', step by step'; jump(0); } else { if ($('lesson').classList.contains('big')) big(false); stop(); document.title = 'Learn to fold'; across(); jump(shelfY); }
+  const b = !!id; if (b && $('build').hidden) shelfY = scrollY; $('home').hidden = b; $('build').hidden = !b; if (b) { cameFrom = null; const l = load(id, 0, false); table().then(() => l).then(() => { if (stage && run && item.id === id && !$('build').hidden) { playing = true; label(); } }); document.title = find(id).name + ', step by step'; jump(0); } else { if ($('lesson').classList.contains('big')) big(false); stop(); document.title = 'Learn to fold'; across(); jump(shelfY); }
 }
 const idOf = () => { const h = decodeURIComponent(location.hash.slice(1)); return byId.has(h) ? h : ''; };
 function open(id) { try { history.pushState({ home: true }, '', '#' + id); } catch { } show(id, !calm.matches); }
@@ -209,11 +209,11 @@ async function start(d) {
   try { const [a, b, c, e] = await Promise.all(['plans', 'planes', 'techniques', 'sheets'].map(n => fetch(`data/${n}.json`).then(r => { if (!r.ok) throw Error(n); return r.json(); }))); LIB = Library.build({ plans: a, planes: b, techs: c, sheets: e }); if (!location.search.includes('tools')) LIB.sheets = LIB.sheets.filter(m => spot(m)[2]); for (const k in LIB) for (const m of LIB[k]) byId.set(m.id, m); } catch (e) { console.warn('library not loaded', e.message); }
   for (const q of ['wait1', 'loop', 'lines']) $(q).setAttribute('aria-pressed', opt[q]); const sp = store.get('speed', ''), sh = store.get('sharp', ''); if (sp) $('speed').value = sp; if (!$('speed').value) $('speed').value = '.55'; if (sh) $('sharp').value = sh; if (!$('sharp').value) $('sharp').value = 'auto';
   across(); setKind(store.get('kind2', 'all')); if (location.search.includes('tools')) { show(MODELS[0].id); await table(); return; }
-  const id = d && byId.has(d.id) ? d.id : idOf(); if (id) { show(id, !d?.id && !calm.matches); if (d?.id) go(d.at || 0); } else if (d?.y) jump(d.y);
+  const id = d && byId.has(d.id) ? d.id : idOf(); if (id) { show(id, !d?.id && !calm.matches); if (d?.id) opened.then(() => go(d.at || 0)); } else if (d?.y) jump(d.y);
 }
 /* the table is only laid when somebody starts to fold */
 let laying = null; const table = () => laying || (laying = (async () => {
-  await ready(item); try { stage = new Stage($('view')); } catch (e) { stage = null; $('wait').textContent = 'This browser cannot draw the 3D paper. Try a recent version of Chrome, Edge, Safari or Firefox.'; console.warn(e.message); return; }
+  await opened; await ready(item); try { stage = new Stage($('view')); } catch (e) { stage = null; $('wait').textContent = 'This browser cannot draw the 3D paper. Try a recent version of Chrome, Edge, Safari or Firefox.'; console.warn(e.message); return; }
   markCanvas.width = markCanvas.height = stage.phone ? 1024 : 2048; stage.image('F', Prints.fibres(stage.phone ? 512 : 1024), { repeat: true }); size(); new ResizeObserver(size).observe($('stage')); load(item.id, at); last = performance.now(); requestAnimationFrame(tick); $('wait').hidden = true;
   const im = new Image(); im.onload = () => { stage.image('W', im, { srgb: true, repeat: true }); if (small) small.image('W', im, { srgb: true, repeat: true }); }; im.src = 'img/oak.webp';
 })());
