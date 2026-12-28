@@ -40,7 +40,7 @@ select option{color:#10254a;background:#fff}
 #go{flex:0 1 330px;min-height:48px;border-radius:24px;text-overflow:ellipsis}
 #shelves{--n:7;container-type:inline-size;overflow:hidden}
 .sign{height:clamp(56px,5.4cqw,76px);display:flex;align-items:center;gap:14px;background:#b98256 url(img/board.webp) 0 0/auto 100% repeat-x;color:#2a1408;text-shadow:0 1px 0 #ffdcb08c;scroll-margin-top:69px}
-.sign h2{font-size:clamp(23px,2.5cqw,34px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-block:4px}.sign span{font-weight:700;font-size:17px;padding-top:6px;opacity:.8}
+.sign h2{font-size:clamp(23px,2.5cqw,34px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-block:4px}.sign span{font-weight:700;font-size:17px;padding-top:6px;opacity:.8}.sign .pill{min-height:44px;margin-left:auto;border-color:#2a1408a0;color:#2a1408;text-shadow:none;background:#ffe3bd;white-space:nowrap}.sign .pill:hover{background:#fff}
 .case{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));background:var(--wall) url(img/shelf.webp) 0 0/calc(400%/var(--n)) auto}
 .m{aspect-ratio:210/216;position:relative;border:0;padding:0;background:none;color:inherit;display:block;outline-offset:-5px;-webkit-tap-highlight-color:transparent}
 .m i{position:absolute;inset:0 0 14.815% 0;background-size:1000% 500%;transform-origin:50% 96%;transition:transform .22s cubic-bezier(.2,.8,.3,1.3)}
@@ -185,7 +185,7 @@ select option{color:#10254a;background:#fff}
 </main>
 </div>
 
-<script>window.FOLD_V={"data/planes.json":"e1a5bbf1","data/plans.json":"b8f1cda0","data/sheets.json":"a5c5362d","data/techniques.json":"d64971c8","img/board.webp":"87b84f72","img/cut-planes-0.webp":"6a0ebcaa","img/cut-planes-1.webp":"559e9789","img/cut-planes-2.webp":"b9e59c46","img/cut-planes-3.webp":"db3cdeec","img/cut-planes-4.webp":"29d5feb1","img/cut-planes-5.webp":"7d362d5f","img/cut-planes-6.webp":"6e83821c","img/cut-planes-7.webp":"9ed6d561","img/cut-planes-8.webp":"0d199c6c","img/cut-planes-9.webp":"f8134ab6","img/cut-plans-0.webp":"42659519","img/cut-plans-1.webp":"9e871605","img/cut-plans-2.webp":"2b7bc919","img/cut-plans-27.webp":"e09cb4fa","img/cut-plans-28.webp":"845948a3","img/cut-plans-29.webp":"b23f78c7","img/cut-plans-3.webp":"37370493","img/cut-plans-32.webp":"20529db2","img/cut-plans-34.webp":"b0d35467","img/cut-plans-36.webp":"bd8fa8e7","img/cut-plans-37.webp":"15db0e4d","img/cut-plans-38.webp":"9a4bdaba","img/cut-plans-39.webp":"b663078b","img/cut-plans-4.webp":"dfef01dc","img/cut-plans-40.webp":"85bb636d","img/cut-plans-41.webp":"358fa659","img/cut-plans-42.webp":"6a44d66f","img/cut-plans-43.webp":"febe6e5f","img/cut-plans-5.webp":"cb590d98","img/cut-plans-6.webp":"52a75d0d","img/cut-plans-7.webp":"6c83ed2f","img/cut-plans-8.webp":"3dac48e1","img/cut-plans-9.webp":"dc465ba7","img/cut-sheets-0.webp":"5d7dfc33","img/cut-sheets-1.webp":"b52d4de6","img/cut-sheets-2.webp":"b9e752c8","img/cut-sheets-3.webp":"f22b586b","img/cut-sheets-4.webp":"432b66b6","img/cut-sheets-5.webp":"a5891355","img/cut-sheets-6.webp":"fb7abfa7","img/cut-start-0.webp":"ef968c92","img/cut-techs-0.webp":"172ce00a","img/cut-techs-1.webp":"e3fb65b9","img/oak.webp":"f745c79c","img/shelf.webp":"61c9ad74","img/techs-0.jpg":"73fde4db","img/techs-1.jpg":"1dd40ef7"}</script>
+<script>window.FOLD_V={"data/planes.json":"e1a5bbf1","data/plans.json":"25d29509","data/sheets.json":"a5c5362d","data/techniques.json":"d64971c8","img/board.webp":"87b84f72","img/cut-planes-0.webp":"6a0ebcaa","img/cut-planes-1.webp":"559e9789","img/cut-planes-2.webp":"b9e59c46","img/cut-planes-3.webp":"db3cdeec","img/cut-planes-4.webp":"29d5feb1","img/cut-planes-5.webp":"7d362d5f","img/cut-planes-6.webp":"6e83821c","img/cut-planes-7.webp":"9ed6d561","img/cut-planes-8.webp":"0d199c6c","img/cut-planes-9.webp":"f8134ab6","img/cut-plans-0.webp":"42659519","img/cut-plans-1.webp":"9e871605","img/cut-plans-2.webp":"2b7bc919","img/cut-plans-27.webp":"e09cb4fa","img/cut-plans-28.webp":"845948a3","img/cut-plans-29.webp":"b23f78c7","img/cut-plans-3.webp":"37370493","img/cut-plans-32.webp":"20529db2","img/cut-plans-34.webp":"b0d35467","img/cut-plans-36.webp":"bd8fa8e7","img/cut-plans-37.webp":"15db0e4d","img/cut-plans-38.webp":"9a4bdaba","img/cut-plans-39.webp":"b663078b","img/cut-plans-4.webp":"dfef01dc","img/cut-plans-40.webp":"85bb636d","img/cut-plans-41.webp":"358fa659","img/cut-plans-42.webp":"6a44d66f","img/cut-plans-43.webp":"febe6e5f","img/cut-plans-5.webp":"cb590d98","img/cut-plans-6.webp":"52a75d0d","img/cut-plans-7.webp":"6c83ed2f","img/cut-plans-8.webp":"3dac48e1","img/cut-plans-9.webp":"dc465ba7","img/cut-sheets-0.webp":"5d7dfc33","img/cut-sheets-1.webp":"b52d4de6","img/cut-sheets-2.webp":"b9e752c8","img/cut-sheets-3.webp":"f22b586b","img/cut-sheets-4.webp":"432b66b6","img/cut-sheets-5.webp":"a5891355","img/cut-sheets-6.webp":"fb7abfa7","img/cut-start-0.webp":"ef968c92","img/cut-techs-0.webp":"172ce00a","img/cut-techs-1.webp":"e3fb65b9","img/oak.webp":"f745c79c","img/shelf.webp":"61c9ad74","img/techs-0.jpg":"73fde4db","img/techs-1.jpg":"1dd40ef7"}</script>
 <script src="fold.js?c5dbf7dd"></script>
 <script src="models.js?8a877d5d"></script>
 <script src="planes.js?762946fa"></script>
@@ -194,11 +194,11 @@ select option{color:#10254a;background:#fff}
 <script src="origami.js?cad7d86e"></script>
 <script src="prints.js?c63e140c"></script>
 <script src="sheets.js?2ba834e2"></script>
-<script src="library.js?f1287036"></script>
+<script src="library.js?bdf17776"></script>
 <script src="paper.js?4a98ba9e"></script>
 <script src="stage.js?ea6ec3e0"></script>
 <script src="sims.js?6b0707d0"></script>
 <script src="cuts.js?9abe5a7c"></script>
-<script src="app.js?f8eea966"></script>
+<script src="app.js?adad4242"></script>
 </body>
 </html>
