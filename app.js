@@ -44,7 +44,7 @@ function creases(cv, p) {
 function showing(p) {
   if (p.shows) return p.shows; const F = G.states[p.a].filter(f => !f.gone), { ap } = Fold, P = F.map(f => f.poly.map(q => ap(f.T, q))), S = new Set(), n = 40; let a = 9, b = 9, c = -9, d = -9; for (const m of p.ink) for (const q of m.p) { a = Math.min(a, q[0]); c = Math.max(c, q[0]); b = Math.min(b, q[1]); d = Math.max(d, q[1]); }
   const inn = (Q, x, y) => { let k = 0; for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) if ((Q[i][1] > y) !== (Q[j][1] > y) && x < (Q[j][0] - Q[i][0]) * (y - Q[i][1]) / (Q[j][1] - Q[i][1]) + Q[i][0]) k ^= 1; return k; };
-  for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) { const x = a - .004 + (c - a + .008) * i / n, y = b - .004 + (d - b + .008) * j / n; let t = -1; for (let k = 0; k < F.length; k++) if ((t < 0 || F[k].z > F[t].z) && inn(P[k], x, y)) t = k; if (t >= 0) S.add(F[t]); } return p.shows = [...S].sort((u, v) => u.z - v.z);
+  for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) { const x = a - .004 + (c - a + .008) * i / n, y = b - .004 + (d - b + .008) * j / n; let t = -1; for (let k = 0; k < F.length; k++) if ((t < 0 || (p.under ? F[k].z < F[t].z : F[k].z > F[t].z)) && inn(P[k], x, y)) t = k; if (t >= 0) S.add(F[t]); } p.shows = [...S].sort((u, v) => u.z - v.z); p.shows.under = p.under; return p.shows;
 }
 const markCanvas = document.createElement('canvas'), smallMarks = document.createElement('canvas');
 function pose(st, pos, cv) {

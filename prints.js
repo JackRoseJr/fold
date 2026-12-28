@@ -50,10 +50,10 @@ root.Prints = {
   /* one side of the sheet beside the other: left the printed side, right the plain one. list: what is drawn, given on the table; faces: the parts that show there, the top one last */
   draw(cv, G, list, faces, pen) {
     const { ap, inv, det, mul } = Fold, S = cv.height, g = cv.getContext('2d'), t = this.tmp || (this.tmp = document.createElement('canvas')); if (t.width !== S) t.width = t.height = S; const q = t.getContext('2d'); void mul;
-    for (const f of faces) { const M = inv(f.T), X = p => { const s = ap(M, p); return [(s[0] / G.w + .5) * S, (.5 - s[1] / G.h) * S]; }, path = P => { q.beginPath(); P.forEach((p, i) => i ? q.lineTo(...X(p)) : q.moveTo(...X(p))); }, side = det(f.T) > 0 ? 0 : S, on = f.poly.map(p => ap(f.T, p)); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, S, S); q.lineCap = q.lineJoin = 'round';
+    for (const f of faces) { const M = inv(f.T), X = p => { const s = ap(M, p); return [(s[0] / G.w + .5) * S, (.5 - s[1] / G.h) * S]; }, path = P => { q.beginPath(); P.forEach((p, i) => i ? q.lineTo(...X(p)) : q.moveTo(...X(p))); }, side = det(f.T) > 0 === !faces.under ? 0 : S, on = f.poly.map(p => ap(f.T, p)); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, S, S); q.lineCap = q.lineJoin = 'round';
       for (const m of list) { const c = PENS[m.c] || m.c || pen; path(m.p); if (m.w) { q.strokeStyle = c; q.lineWidth = m.w * S / Math.max(G.w, G.h) * 1.0; q.stroke(); } else { q.closePath(); q.fillStyle = c; q.globalAlpha = .02; q.strokeStyle = c; q.lineWidth = S * .006; q.stroke(); q.globalAlpha = 1; q.fill(); } }
       q.globalCompositeOperation = 'destination-in'; path(on); q.closePath(); q.fillStyle = q.strokeStyle = '#000'; q.lineWidth = 1.5; const k = this.cut || (this.cut = document.createElement('canvas')); if (k.width !== S) k.width = k.height = S; const h = k.getContext('2d'); h.clearRect(0, 0, S, S); h.beginPath(); on.forEach((p, i) => i ? h.lineTo(...X(p)) : h.moveTo(...X(p))); h.closePath(); h.fill(); h.lineWidth = 1.5; h.stroke(); q.drawImage(k, 0, 0); q.globalCompositeOperation = 'destination-out';
-      for (const o of faces) if (o.z > f.z) { path(o.poly.map(p => ap(o.T, p))); q.closePath(); q.fill(); } g.drawImage(t, side, 0); }
+      for (const o of faces) if (faces.under ? o.z < f.z : o.z > f.z) { path(o.poly.map(p => ap(o.T, p))); q.closePath(); q.fill(); } g.drawImage(t, side, 0); }
   }
 };
 })(window);
