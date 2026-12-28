@@ -84,7 +84,7 @@ class Origami {
     let zr = null; if (o.under) zr = this.at(...o.under).z; if (o.over) zr = this.at(...o.over).z + 1;
     for (const it of items) {
       if (!sel.includes(it)) { F.push({ ...it.f }); continue; }
-      const f = it.f, z = zr != null ? zr - .5 + .4 * ((hi - f.z) / (hi - lo + 1) + (dir < 0 && f.z > zr - .5 ? 1 : 0)) / (dir < 0 ? 2 : 1) : dir > 0 ? top + 1 + hi - f.z : bot - 1 - (f.z - lo);
+      const f = it.f, z = zr != null ? zr - .5 + .4 * ((hi - f.z) / (hi - lo + 1) + (f.z > zr - .5 ? 1 : 0)) / 2 : dir > 0 ? top + 1 + hi - f.z : bot - 1 - (f.z - lo);
       if (it.st) { F.push(this.child(f, { poly: it.st })); const c = it.mv.filter(p => Math.abs(dot(sub(ap(f.T, p), P), n)) < 1e-5); if (c.length > 1) this.creases.push({ seg: [c[0], c[c.length - 1]], ph: this.phases.length, s: dir * Math.sign(det(f.T)) }); }
       const g = this.child(f, { poly: it.mv, T: mul(R, f.T), z }); F.push(g); mvIds.add(g.id);
       for (const p of it.mv) { const q = ap(f.T, p), d = dot(sub(q, P), n); if (d > fd + 1e-6) { fd = d; far = q; } if (d < 1e-5) ext.push(dot(sub(q, P), u)); }
