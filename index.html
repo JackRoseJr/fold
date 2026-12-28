@@ -99,17 +99,22 @@ select option{color:#10254a;background:#fff}
 #papers{display:flex;flex-wrap:wrap;gap:4px;margin-top:12px;align-items:center}#papers span{font-weight:600;margin-right:6px}
 #papers button{width:44px;height:44px;border:0;background:none;padding:6px;border-radius:50%}#papers i{display:block;width:32px;height:32px;border-radius:50%;background-size:88px;box-shadow:0 0 0 2px #fff}
 #papers [aria-pressed=true] i{box-shadow:0 0 0 2px var(--bg),0 0 0 5px var(--ink)}
-/* the whole screen for the paper, with the words and buttons along the bottom */
-#lesson.big{position:fixed;inset:0;z-index:20;display:block;padding:0;background:#5d3d28}
-.big #stage{height:100%;border-radius:0}.big #about,.big #name,.big #opts,.big #papers,.big #facts,.big #keyfold,.big #back{display:none}
-.big #panel{position:absolute;left:0;right:0;bottom:0;padding:16px max(20px,calc((100vw - 1100px)/2)) max(14px,env(safe-area-inset-bottom));background:#10254ae0;color:#fff;--soft:#b9d3e8;--btn:#2b4b7a;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,1fr);column-gap:32px;align-items:center}
-.big #now{margin:0;padding:0;border:0;min-height:96px;grid-row:1/3}.big #ctl{margin:0}
+/* the whole screen for the paper, with the words and buttons below it, or beside it on a phone held sideways, so that they never cover the paper */
+#lesson.big{position:fixed;inset:0;z-index:20;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr);gap:0;padding:0;background:#10254a}
+.big #stage{height:auto;min-height:0;margin:0;border-radius:0}.big #about,.big #name,.big #opts,.big #papers,.big #facts,.big #keyfold,.big #back{display:none}
+.big #panel{padding:14px max(20px,calc((100vw - 1100px)/2)) max(12px,env(safe-area-inset-bottom));background:#10254a;color:#fff;--soft:#b9d3e8;--btn:#2b4b7a;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,1fr);column-gap:32px;align-items:center}
+.big #now{margin:0;padding:0;border:0;min-height:0;height:124px;overflow:auto;grid-row:1/3}.big #ctl{margin:0}
 @media(max-width:820px){
  #lesson{grid-template-columns:minmax(0,1fr);gap:10px}
  #stage{height:min(92vw,calc(100svh - 356px));min-height:270px;margin-inline:-16px;border-radius:0}
  #now{order:-4;margin-top:0;padding-top:0;border:0;min-height:128px}#ctl{order:-3;margin-top:2px}#bar{order:-2}#opts{order:-1}
  #say{font-size:21px}#hint{font-size:16px}#panel h2{font-size:32px;margin-top:18px}#ctl button{min-height:52px;font-size:16px}
- .big #panel{display:flex;padding:12px 16px max(12px,env(safe-area-inset-bottom))}.big #now{min-height:0}.big #stage{margin:0}
+ .big #panel{display:flex;padding:12px 16px max(12px,env(safe-area-inset-bottom))}.big #now{min-height:0;height:132px}.big #stage{margin:0;height:auto;min-height:0}
+}
+@media(max-height:520px) and (min-width:560px){
+ #lesson.big{grid-template:minmax(0,1fr)/minmax(0,1fr) clamp(270px,38vw,360px)}
+ .big #panel{display:flex;justify-content:center;align-items:stretch;padding:10px max(14px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) 14px;overflow:auto}.big #now{height:auto;flex:0 1 auto;min-height:0;overflow:auto}
+ .big #say{font-size:19px}.big #hint{font-size:15px;line-height:1.35}.big #ctl{gap:7px}.big #ctl button{min-height:46px;font-size:15px;gap:6px}.big #ctl svg{width:14px;height:14px}
 }
 </style>
 <main>

@@ -20,19 +20,28 @@ function schedule(g) {
 function place(x) { const n = steps.length, i = Math.min(n - 1, Math.max(0, Math.floor(x + 1e-9))), s = steps[i], t = x >= n ? s.long : (x - i) * s.long; let q = s.parts[0]; for (const p of s.parts) if (t >= p.show) q = p; return { i, s, t, q, k: clamp((t - q.from) / (q.to - q.from)), end: x >= n - 1e-6 }; }
 
 /* ---------- camera: keeps the paper in the middle and as large as fits ---------- */
-function frame(s) {
-  if (s.cam) return s.cam; let a = 9, b = 9, c = -9, d = -9; for (const p of s.phases) for (const st of [p.a, p.b]) { const q = sheet.flat(st).box; a = Math.min(a, q[0]); b = Math.min(b, q[1]); c = Math.max(c, q[2]); d = Math.max(d, q[3]); }
-  const v = s.view || {}; const lp = s.phases[s.phases.length - 1]; if (!v.at && (lp.pose || lp.kind === 'warp' || sheet.ends(G.phases.indexOf(lp)))) { const keep = sheet.pos; sheet.pos = new Float32Array(keep.length); let e = 0, f = 9; const S = G.states[lp.b], up = sheet.anc(lp.b); sheet.base(lp, lp.rev ? 0 : 1); sheet.keep(lp, 1); a = b = 9; c = d = -9; const P = sheet.pos; sheet.pos = keep; for (let i = 0; i < sheet.n; i++) { if (S[up[sheet.k[i]]].gone) continue; const x = P[3 * i], y = P[3 * i + 1], z = P[3 * i + 2]; a = Math.min(a, x); c = Math.max(c, x); b = Math.min(b, y); d = Math.max(d, y); e = Math.max(e, z); f = Math.min(f, z); }
-    if (e > .09) { const pitch = v.pitch || (e > .22 ? 34 : 44), r = pitch * Math.PI / 180, D = d - b; return s.cam = { x: (a + c) / 2, y: (b + d) / 2, z: (e + Math.max(0, f)) / 2, w: Math.max(.5, c - a), h: Math.max(.42, D * Math.sin(r) + e * Math.cos(r)) / Math.sin(r), pitch, yaw: v.yaw || 0, dist: 0 }; } }
+/* how much room the paper takes once a move is over: left, front, right, back, highest and lowest point */
+function room(p) {
+  if (p.room) return p.room; const z1 = p.rev ? p.a : p.b, S = G.states[z1], up = sheet.anc(z1), keep = sheet.pos; let a = 9, b = 9, c = -9, d = -9, e = 0, f = 9; sheet.pos = new Float32Array(keep.length); sheet.base(p, 1); sheet.keep(p, 1); const P = sheet.pos; sheet.pos = keep;
+  for (let i = 0; i < sheet.n; i++) { if (S[up[sheet.k[i]]].gone) continue; const x = P[3 * i], y = P[3 * i + 1], z = P[3 * i + 2]; a = Math.min(a, x); c = Math.max(c, x); b = Math.min(b, y); d = Math.max(d, y); e = Math.max(e, z); f = Math.min(f, z); } return p.room = [a, b, c, d, e, Math.max(0, f)];
+}
+/* a step with paper that stands, bends or was moved is framed move by move, so that the flat paper, the way it goes and the place where it ends up all stay in the picture. p: the move that is going on, nothing when the step is over */
+function frame(s, p) {
+  const v = s.view || {}, lp = s.phases[s.phases.length - 1]; if (s.tall === undefined) s.tall = !v.at && !!(lp.pose || lp.kind === 'warp' || sheet.ends(G.phases.indexOf(lp)));
+  if (s.tall) { const key = p || s; if (key.cam) return key.cam; const i = p ? G.phases.indexOf(p) : 0, q = p ? sheet.flat(p.rev ? p.b : p.a).box : 0, now = p ? [room(p), i ? room(G.phases[i - 1]) : [q[0], q[1], q[2], q[3], 0, 0]] : [room(lp)], R = p ? [...now, room(lp)] : now, lo = k => Math.min(...R.map(r => r[k])), hi = k => Math.max(...R.map(r => r[k])), h = Math.max(...now.map(r => r[4])), pitch = v.pitch || (h > .22 ? 34 : h > .09 ? 44 : 58), t = pitch * Math.PI / 180, e = hi(4);
+    return key.cam = { x: (lo(0) + hi(2)) / 2, y: (lo(1) + hi(3)) / 2, z: (e + lo(5)) / 2, w: Math.max(.5, hi(2) - lo(0)), h: Math.max(.42, (hi(3) - lo(1)) * Math.sin(t) + e * Math.cos(t)) / Math.sin(t), pitch, yaw: v.yaw || 0, dist: 0 }; }
+  if (s.cam) return s.cam; let a = 9, b = 9, c = -9, d = -9; for (const m of s.phases) for (const st of [m.a, m.b]) { const q = sheet.flat(st).box; a = Math.min(a, q[0]); b = Math.min(b, q[1]); c = Math.max(c, q[2]); d = Math.max(d, q[3]); }
   return s.cam = { x: v.at ? v.at[0] : (a + c) / 2, y: v.at ? v.at[1] : (b + d) / 2, z: v.at ? v.at[2] : .02, w: Math.max(.5, c - a), h: Math.max(.5, d - b), pitch: v.pitch || 58, yaw: v.yaw || 0, dist: v.dist || 0 };
 }
 function wanted(pos) {
-  const s = pos.s, f = frame(s), as = stage.cw / stage.ch, half = Math.tan(15 * Math.PI / 180), si = Math.sin(f.pitch * Math.PI / 180); let e = 1; if (f.dist && pos.i) e = smooth(pos.t / s.long * 1.5);
+  const s = pos.s, last = s.parts[s.parts.length - 1], f = frame(s, pos.end || (pos.q === last && pos.k >= 1) ? null : pos.q.p), as = stage.cw / stage.ch, half = Math.tan(15 * Math.PI / 180), si = Math.sin(f.pitch * Math.PI / 180); let e = 1; if (f.dist && pos.i) e = smooth(pos.t / s.long * 1.5);
   const fit = q => { const by = q.h * Math.sin(q.pitch * Math.PI / 180) / 2 / half, bx = q.w / 2 / (half * Math.min(as, as >= 1 ? 9 : 1) * (as >= 1 ? 1 : 1)); return q.dist ? q.dist * (as < 1 ? 1.05 : 1) : Math.max(by, bx) * 1.2 + .28; }, g = f.dist && pos.i ? frame(steps[pos.i - 1]) : f;
-  return { x: mix(g.x, f.x, e), y: mix(g.y, f.y, e), z: mix(g.z, f.z, e), pitch: mix(g.pitch, f.pitch, e), yaw: mix(g.yaw, f.yaw, e), dist: mix(fit(g), fit(f), e) };
+  /* paper that swings up comes closer: step back a little while it does */
+  const m = pos.q.p, up = f.dist ? 0 : m.kind === 'turn' ? f.w * .8 : m.kind === 'fold' && !m.pose ? Math.min(m.reach || 0, 2) : 0, far = 1 + .42 * Math.min(1.1, up / Math.max(f.w, f.h)) * Math.sin(Math.PI * pos.k) * 2;
+  return { x: mix(g.x, f.x, e), y: mix(g.y, f.y, e), z: mix(g.z, f.z, e), pitch: mix(g.pitch, f.pitch, e), yaw: mix(g.yaw, f.yaw, e), dist: mix(fit(g), fit(f), e) * far };
 }
 function look(dt, pos) {
-  const w = wanted(pos), k = cam && dt < 1 ? 1 - Math.exp(-dt * 4.5) : 1; let moved = !cam; if (!cam) cam = { ...w }; for (const q in w) { const d = w[q] - cam[q]; if (Math.abs(d) > 4e-4) { cam[q] += d * k; moved = true; } else cam[q] = w[q]; }
+  const w = wanted(pos), k = cam && dt < 1 ? 1 - Math.exp(-dt * 3) : 1; let moved = !cam; if (!cam) cam = { ...w }; for (const q in w) { const d = w[q] - cam[q]; if (Math.abs(d) > 4e-4) { cam[q] += d * k; moved = true; } else cam[q] = w[q]; }
   const v = stage.view, o = { yaw: cam.yaw + turn.yaw, pitch: clamp(cam.pitch + turn.pitch, 12, 89), dist: cam.dist * turn.zoom, at: [cam.x, cam.y, cam.z] }; if (Math.abs(o.yaw - v.yaw) + Math.abs(o.pitch - v.pitch) + Math.abs(o.dist - v.dist) > 1e-4) moved = true; Object.assign(v, o); return moved;
 }
 
@@ -117,7 +126,7 @@ function thumb() {
 }
 
 /* ---------- opening a model ---------- */
-let opening = null, arrived; const opened = new Promise(r => { arrived = r; }); const lacks = m => m.g && !m.tried ? [...new Set(m.g.phases.filter(p => p.kind === 'sim').map(p => p.key))].filter(k => !SIMRAW[k]) : [];
+const recent = []; let opening = null, arrived; const opened = new Promise(r => { arrived = r; }); const lacks = m => m.g && !m.tried ? [...new Set(m.g.phases.filter(p => p.kind === 'sim').map(p => p.key))].filter(k => !SIMRAW[k]) : [];
 function build(m) { if (!m.g) { m.g = m.make(); m.g.phases.forEach(p => { if (p.kind === 'sim') p.key = Fold.simKey(m.g, p); }); } return m; }
 async function ready(m) { const L = lacks(build(m)); if (L.length) await Promise.all(L.map(k => fetch(`sims/${k}.json`).then(r => { if (!r.ok) throw Error(k); return r.json(); }).then(v => { SIMRAW[k] = v; }).catch(e => console.warn('no frames for', e.message)))); m.tried = true; return m; }
 window.readyOf = id => ready(find(id)).then(() => true);
@@ -125,7 +134,7 @@ function mesh(st) { const uv = new Float32Array(sheet.n * 2); for (let v = 0; v 
 function dress(st, S) { const up = item.up === 'white', own = G.colors && paper === item.paper, a = own ? Prints.pieces(G, S, 0) : Prints.side(paper, S), w = own ? Prints.pieces(G, S, 1) : Prints.white(16, PAPERS[paper].back || (paper === 'letter' ? '#f4f4f0' : 0)), n = parseInt(PAPERS[paper].c.slice(1), 16); st.up = up ? 1 : 0; st.image('A', up ? w : a, { srgb: true, flip: true, repeat: true }); st.image('B', up ? a : w, { srgb: true, flip: true, repeat: true }); st.tint = [n >> 16, n >> 8 & 255, n & 255].map(v => (v / 255) ** 2.2 * .3 + .03); /* a white pen on dark paper */ st.pen = (n >> 16) * .3 + (n >> 8 & 255) * .6 + (n & 255) * .1 < 74 ? '#f2eee4' : '#1d1a24'; st.penned = ''; }
 function load(id, x = 0, run = false) {
   const next = build(find(id) || MODELS[0]); if (lacks(next).length) { opening = id; if (stage) $('wait').hidden = false; return ready(next).then(() => opening === id ? load(id, x, run) : null); } opening = null; if (stage) $('wait').hidden = true;
-  playing = false; target = null; item = next; if (!item.steps) { item.sheet = new Sheet(item.g, SIMS); item.steps = schedule(item.g); } G = item.g; sheet = item.sheet; steps = item.steps; paper = store.get('paper-' + item.id, item.paper); if (!PAPERS[paper]) paper = item.paper;
+  playing = false; target = null; item = next; /* only the last few stay in memory */ recent.splice(0, recent.length, item, ...recent.filter(m => m !== item)); while (recent.length > 4) { const m = recent.pop(); m.g = m.sheet = m.steps = null; m.tried = false; } if (!item.steps) { item.sheet = new Sheet(item.g, SIMS); item.steps = schedule(item.g); } G = item.g; sheet = item.sheet; steps = item.steps; paper = store.get('paper-' + item.id, item.paper); if (!PAPERS[paper]) paper = item.paper;
   turn = { yaw: 0, pitch: 0, zoom: 1 }; $('reset').hidden = true; at = clamp(x, 0, steps.length); shown = marksKey = ''; $('name').textContent = item.name; $('about').textContent = item.about; $('facts').textContent = item.facts || ''; $('facts').hidden = !item.facts; const key = item.plan && item.plan.k; $('keyfold').hidden = !key; $('keyfold').open = false; $('keyfold').lastElementChild.textContent = key ? key.replace(/\s*\[\d+\]/g, '') : ''; $('back').hidden = !cameFrom; if (cameFrom) $('back').textContent = `Back to ${cameFrom.name}, step ${cameFrom.step}`; $('bar').max = steps.length; strip(); swatches();
   if (stage) { stage.marked = ''; mesh(stage); dress(stage, stage.phone ? 1024 : 2048); cam = null; dirty = true; } $('view').setAttribute('aria-label', `Folding a ${item.name.toLowerCase()} from paper on a table`); store.set('last', item.id); label();
   if (run) { playing = true; label(); } arrived();
