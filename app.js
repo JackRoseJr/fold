@@ -39,7 +39,7 @@ function wanted(pos) {
   const s = pos.s, last = s.parts[s.parts.length - 1], f = frame(s, pos.end || (pos.q === last && pos.k >= 1) ? null : pos.q.p), as = stage.cw / stage.ch, half = Math.tan(15 * Math.PI / 180), si = Math.sin(f.pitch * Math.PI / 180); let e = 1; if (f.dist && pos.i) e = smooth(pos.t / s.long * 1.5);
   const fit = q => { const by = q.h * Math.sin(q.pitch * Math.PI / 180) / 2 / half, bx = q.w / 2 / (half * Math.min(as, as >= 1 ? 9 : 1) * (as >= 1 ? 1 : 1)); return q.dist ? q.dist * (as < 1 ? 1.05 : 1) : Math.max(by, bx) * 1.2 + .28; }, g = f.dist && pos.i ? frame(steps[pos.i - 1]) : f;
   /* paper that swings up comes closer: step back a little while it does */
-  const m = pos.q.p, up = f.dist ? 0 : m.kind === 'turn' ? f.w * .8 : m.kind === 'fold' && !m.pose ? Math.min(m.reach || 0, 2) : 0, far = 1 + .42 * Math.min(1.1, up / Math.max(f.w, f.h)) * Math.sin(Math.PI * pos.k) * 2;
+  const m = pos.q.p, up = f.dist ? 0 : m.kind === 'turn' ? f.w * .8 : m.kind === 'fold' && !m.pose ? Math.min(m.reach || 0, 2) : m.kind === 'slide' ? m.over || 0 : 0, far = 1 + .42 * Math.min(1.1, up / Math.max(f.w, f.h)) * Math.sin(Math.PI * pos.k) * 2;
   return { x: mix(g.x, f.x, e), y: mix(g.y, f.y, e), z: mix(g.z, f.z, e), pitch: mix(g.pitch, f.pitch, e), yaw: mix(g.yaw, f.yaw, e), dist: mix(fit(g), fit(f), e) * far };
 }
 function look(dt, pos) {

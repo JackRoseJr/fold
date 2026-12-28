@@ -214,6 +214,7 @@ class Sheet {
   move(ph, t) {
     const A = this.flat(ph.a), B = this.flat(ph.b), S = this.g.states[ph.a], up = this.anc(ph.a), o = this.pos, n = this.n; if (!ph.who) ph.who = this.F.map((_, k) => ph.plates.findIndex(p => p.ids.has(S[up[k]].id)));
     if (!ph.mid) ph.mid = ph.plates.map((p, i) => { let x = 0, y = 0, c = 0; for (let v = 0; v < n; v++) if (ph.who[this.k[v]] === i) { x += A.x[v]; y += A.y[v]; c++; } const M = p.M, d = det(M), a = Math.atan2(M[1], M[0]); x /= c || 1; y /= c || 1; return { x, y, flip: d < 0, a, X: M[0] * x + M[2] * y + M[4], Y: M[1] * x + M[3] * y + M[5] }; });
+    if (ph.over == null) { ph.over = 0; for (let v = 0; v < n; v++) { const q = ph.mid[ph.who[this.k[v]]]; if (q && q.flip) ph.over = Math.max(ph.over, 2 * Math.abs((A.y[v] - q.y) * Math.cos(q.a / 2) - (A.x[v] - q.x) * Math.sin(q.a / 2))); } } /* how high a sheet stands while it is turned over: the camera steps back for it */
     const N = ph.plates.length; for (let v = 0; v < n; v++) { const w = ph.who[this.k[v]], i = 3 * v; if (w < 0) { const e = smooth(t); o[i] = mix(A.x[v], B.x[v], e); o[i + 1] = mix(A.y[v], B.y[v], e); o[i + 2] = mix(A.z[v], B.z[v], e); continue; }
       const p = ph.plates[w], q = ph.mid[w], e = smooth(clamp((t * (1 + p.after) - p.after))), dx = A.x[v] - q.x, dy = A.y[v] - q.y, h = p.lift * Math.sin(Math.PI * e), cx = mix(q.x, q.X, e), cy = mix(q.y, q.Y, e), z = mix(A.z[v], B.z[v], e);
       if (!q.flip) { const c = Math.cos(q.a * e), s = Math.sin(q.a * e); o[i] = cx + dx * c - dy * s; o[i + 1] = cy + dx * s + dy * c; o[i + 2] = z + h; }
