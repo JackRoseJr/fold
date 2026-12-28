@@ -106,7 +106,7 @@ class Hand {
   }
   opt(a, k) { const i = a.indexOf(k); return i < 0 ? null : a[i + 1]; }
   /* the piece a bend belongs to: the one at its moving side, or "all" */
-  ids(a, m) { if (a.includes('all') || !this.multi) return null; const i = a.indexOf('@'), q = i >= 0 ? a[i + 1].split(',').map(Number) : null; return q ? this.o.part(...this.P([q[0], q[1]]), q[2] || 0) : this.o.part(...m); }
+  ids(a, m) { const h = a.find(t => t[0] === '#'); /* #5: piece 5, wherever it lies */ if (h) return new Set(this.o.cur.filter(f => f.piece === +h.slice(1)).map(f => f.id)); if (a.includes('all') || !this.multi) return null; const i = a.indexOf('@'), q = i >= 0 ? a[i + 1].split(',').map(Number) : null; return q ? this.o.part(...this.P([q[0], q[1]]), q[2] || 0) : this.o.part(...m); }
   more(w, a, mod) { (this.rolls = this.rolls || []).push(w); if (a.includes('&') || (mod.includes('*') && this.sx > 0)) return; const L = this.rolls; this.rolls = null; this.o.warp(L, { damp: this.damp, reset: L.some(w => w.from) }); }
   /* pens. i dot x y r | eye x y r | nose x y r | line x y x y | curve x y (bend) x y (end) | oval x y rx ry [turn] | poly x y x y ... | wave ... a colour can follow the word: dot:red, line:white*2 (twice as thick). i face x,y size name:value ... draws a whole face */
   ink(a) {
