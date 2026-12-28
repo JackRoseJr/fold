@@ -64,7 +64,7 @@ class Origami {
   child(f, o) { const g = { ...f, ...o, id: uid++ }; this.parent.set(g.id, f.id); return g; }
   step(say, hint, fn, o = {}) { const n = this.phases.length; fn(this); this.steps.push({ say, hint, phases: this.phases.slice(n), ...o }); }
   /* the layer at a point, counted from the top. The point is nudged so that it never sits exactly on a crease */
-  at(x, y, n = 0, F = this.cur) { x += .0013; y += .0009; const L = F.filter(f => !f.gone && inside(f.poly.map(p => ap(f.T, p)), [x, y], -1e-6)).sort((a, b) => b.z - a.z); if (!L[n]) throw Error(`no layer ${n} at ${x.toFixed(3)},${y.toFixed(3)} (${L.length} there)`); return L[n]; }
+  at(x, y, n = 0, F = this.cur) { x += .0013; y += .0009; const L = F.filter(f => !f.gone && inside(f.poly.map(p => ap(f.T, p)), [x, y], -1e-6)).sort((a, b) => b.z - a.z); if (n < 0) n += L.length; if (!L[n]) throw Error(`no layer ${n} at ${x.toFixed(3)},${y.toFixed(3)} (${L.length} there)`); return L[n]; }
 
   /* fold along the line P-Q. o.move: a point on the part that moves. Which layers: o.all, or o.pick = [[x,y,layer from the top]...].
      Whatever is joined to a picked layer on the moving side goes with it, as real paper would. o.behind folds away from you */
