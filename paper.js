@@ -70,10 +70,10 @@ class Sheet {
     for (let v = 0; v < n; v++) {
       const k = this.k[v], f = A[k]; if (!live[f]) { x[v] = (bx[0] + bx[2]) / 2; y[v] = (bx[1] + bx[3]) / 2; z[v] = .001; continue; } const a = x[v], b = y[v], z0 = lift(f, a, b); let h = z0; const E = this.nearE[v], D = this.nearD[v], one = single(a, b);
       /* a crease that has been opened again: where the sheet lies alone it keeps a soft fold there */
-      if (one && this.folds[v]) { let up = 0; for (const [e, d] of this.folds[v]) { if (s < e.from || !same(S[A[e.i]].T, S[A[e.j]].T)) continue; const q = d / WIDE, am = .0056; up += e.s * det(S[f].T) > 0 ? am * 6.75 * q * (1 - q) * (1 - q) : am * (1 - q) * (1 - q); } h += Math.min(up, .009); }
+      if (one && this.folds[v]) { let up = 0; for (const [e, d] of this.folds[v]) { if (s < e.from || !same(S[A[e.i]].T, S[A[e.j]].T)) continue; const q = d / WIDE, am = .0056 * e.w; up += e.s * det(S[f].T) > 0 ? am * 6.75 * q * (1 - q) * (1 - q) : am * (1 - q) * (1 - q); } h += Math.min(up, .009); }
       for (let i = 0; i < E.length; i++) {
         const e = E[i], m = A[e.i === k ? e.j : e.i]; if (!live[m]) continue; if (m !== f && !same(S[f].T, S[m].T)) { const z1 = lift(m, a, b), r = clamp(.5 * Math.abs(z1 - z0) + .0012, .0014, .0045); if (D[i] < r) { const q = 1 - D[i] / r; h += Math.max(-.34 * THICK, Math.min(.34 * THICK, (z1 - z0) * .4)) * (1 - Math.sqrt(1 - q * q)); } }
-        else if (!one && s >= e.from) { const q = D[i] / NEAR; if (q < 1) { const am = .5 * THICK; h += e.s * det(S[f].T) > 0 ? am * 6.75 * q * (1 - q) * (1 - q) : am * (1 - q) * (1 - q); } }
+        else if (!one && s >= e.from) { const q = D[i] / NEAR; if (q < 1) { const am = .5 * THICK * e.w; h += e.s * det(S[f].T) > 0 ? am * 6.75 * q * (1 - q) * (1 - q) : am * (1 - q) * (1 - q); } }
       }
       const r = Math.hypot(a, b); z[v] = h + .0011 * (1 + Math.sin(a * 5.3 + 1.1) * Math.cos(b * 4.4 - .6)) + .02 * Math.max(0, r - .42) ** 2 + .0004;
     }
