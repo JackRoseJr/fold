@@ -124,7 +124,7 @@ class Sheet {
     else ph.soft = ph.back ? [] : ph.warps.map(w => [ph, w]);
     if (ph.kind === 'warp') for (const w of ph.warps) this.warp(ph, w, smooth(tt));
   }
-  mask(ph, w) { if (w.mask && w.maskOf === this) return; const S = this.g.states[ph.a], up = this.anc(ph.a); w.mask = Uint8Array.from(this.F, (_, k) => !w.ids || w.ids.has(S[up[k]].id) ? 1 : 0); w.maskOf = this; }
+  mask(ph, w) { if (w.mask && w.maskOf === this) return; const S = this.g.states[ph.a], up = this.anc(ph.a); w.mask = Uint8Array.from(this.F, (_, k) => (this.oldFar || !S[up[k]].gone) && (!w.ids || w.ids.has(S[up[k]].id)) ? 1 : 0); /* parts that are cut away, or still wait outside, do not count */ w.maskOf = this; }
   /* bends without a crease and moves in space. Each changes the points of its own part, from wherever they are now */
   warp(ph, w, e) {
     const o = this.pos, n = this.n; this.mask(ph, w); const on = v => w.mask[this.k[v]], P = w.P, N = w.n, U = N ? [-N[1], N[0]] : null; if (e <= 0 && !w.from) return;
