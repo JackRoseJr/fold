@@ -20,9 +20,9 @@ function lights(n) {
 }
 
 const VS = `#version 300 es
-layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec2 uv; layout(location=3) in float lay; uniform mat4 VP; out vec3 P; out vec3 N; out vec2 T; void main(){P=p;N=n;T=uv;vec4 c=VP*vec4(p,1.),d=VP*vec4(p+n*lay,1.);gl_Position=vec4(c.xy,d.z/d.w*c.w,c.w);}`;
+layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec2 uv; layout(location=3) in float lay; uniform mat4 VP; out vec3 P; out vec3 N; out vec2 T; void main(){P=p+n*lay;N=n;T=uv;vec4 c=VP*vec4(p,1.),d=VP*vec4(P,1.);gl_Position=vec4(c.xy,d.z/d.w*c.w,c.w);}`;
 const DVS = `#version 300 es
-layout(location=0) in vec3 p; uniform vec4 U,V,D; void main(){gl_Position=vec4(dot(p,U.xyz)-U.w,dot(p,V.xyz)-V.w,dot(p,D.xyz)-D.w,1.);}`;
+layout(location=0) in vec3 p0; layout(location=1) in vec3 n; layout(location=3) in float lay; uniform vec4 U,V,D; void main(){vec3 p=p0+n*lay;gl_Position=vec4(dot(p,U.xyz)-U.w,dot(p,V.xyz)-V.w,dot(p,D.xyz)-D.w,1.);}`;
 const DFS = `#version 300 es
 precision mediump float; void main(){}`;
 const LIT = `
@@ -38,7 +38,7 @@ float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ha
 `;
 const PFS = `#version 300 es
 precision highp float; precision highp int; in vec3 P; in vec3 N; in vec2 T; out vec4 o; ${LIT}
-uniform sampler2D A,B,F,C; uniform vec2 size; uniform float fresh,inkOn; uniform vec3 pen; uniform vec3 back; uniform float gloss;
+uniform sampler2D A,B,F,C,INK; uniform vec2 size; uniform float fresh,inkOn; uniform vec3 back; uniform float gloss;
 float hgt(vec2 t){vec2 q=t*size;vec4 c=texture(C,t);return texture(F,q*5.).r*.62+texture(F,q*13.+.3).r*.3-(c.r+c.g*fresh)*1.5;}
 void main(){grain();
   bool front=gl_FrontFacing; vec3 n=dot(N,N)>1e-6?normalize(N):normalize(cross(dFdx(P),dFdy(P))+vec3(0,0,1e-9))*(gl_FrontFacing?1.:-1.); if(!front)n=-n; vec3 v=normalize(eye-P);
@@ -48,7 +48,7 @@ void main(){grain();
   vec4 cr=texture(C,T); float wear=clamp(cr.r+cr.g*fresh,0.,1.); vec3 ca=texture(A,T).rgb, cb=texture(B,T).rgb, col=front?ca:cb, oth=front?cb:ca; bool white=front?back.x>.5:back.x<.5;
   float mott=texture(F,T*size*2.3).g-.5, fib=texture(F,T*size*6.).b;
   if(white){col*=1.+mott*.045+fib*.035-.012;col*=mix(vec3(1),oth,.075);col*=1.-wear*vec3(.3,.32,.35);}else{col*=1.+mott*.09+fib*.09-.03;col=mix(col,vec3(.93,.9,.86),wear*.36*(.6+.8*texture(F,T*size*21.).r));}
-  float ink=cr.b*inkOn*(front==(back.y>.5)?1.:0.); col=mix(col,pen,ink);
+  if(inkOn>0.){vec4 dk=texture(INK,vec2((T.x+(front?0.:1.))*.5,T.y));col=mix(col,dk.rgb,dk.a*inkOn);}
   vec3 off=P+n*SR, thru=P-n*SR*.4, d=vec3(0),t=vec3(0),s=vec3(0); float rough=white?.62:mix(.5,.36,gloss), a2=rough*rough*rough*rough; float nv=max(dot(nn,v),.05);
   for(int i=0;i<K;i++){vec3 l=-LD[i].xyz*zone.w; float nl=dot(nn,l),g=dot(n,l); if(g>0.){float V=seen(i,off+l*SR*.6,n);d+=LC[i]*max(nl,0.)*mix(tint,vec3(1),V); if(V>0.&&nl>0.){vec3 h=normalize(l+v);float nh=max(dot(nn,h),0.),q=nh*nh*(a2-1.)+1.,D=a2/(3.1416*q*q),k=rough*rough*.5,G=1./((nl*(1.-k)+k)*(nv*(1.-k)+k)*4.),fr=.04+.96*pow(1.-max(dot(v,h),0.),5.);s+=LC[i]*nl*V*D*G*fr*3.1416;}}
     else {float V=seen(i,thru+l*SR*.6,n);t+=LC[i]*(-g)*V;}}
@@ -84,7 +84,7 @@ class Stage {
     this.cv = canvas; const gl = this.gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!o.keep }); if (!gl) throw Error('no webgl2');
     this.float = gl.getExtension('EXT_color_buffer_float'); this.half = this.float || gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_float_linear'); this.aniso = gl.getExtension('EXT_texture_filter_anisotropic');
     const phone = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 900; this.K = o.K || (phone ? 10 : 16); this.S = o.S || (phone ? 1536 : 2048); this.passes = o.passes || (phone ? 28 : 40); this.phone = phone;
-    this.L = lights(this.K * (this.passes + 2) / 2); this.pass = 0; this.view = { yaw: 0, pitch: 57, dist: 2.6, at: [0, 0, 0], fov: 30 }; this.dirty = true; this.scale = 1; this.maxW = 3840; this.sheetSize = [1, 1]; this.tint = [.2, .1, .08]; this.fresh = 0; this.inkOn = 0; this.gloss = .3; this.up = 1; this.inkSide = 1;
+    this.L = lights(this.K * (this.passes + 2) / 2); this.pass = 0; this.view = { yaw: 0, pitch: 57, dist: 2.6, at: [0, 0, 0], fov: 30 }; this.dirty = true; this.scale = 1; this.maxW = 3840; this.sheetSize = [1, 1]; this.tint = [.2, .1, .08]; this.fresh = 0; this.inkOn = 0; this.gloss = .3; this.up = 1;
     this.build(); this.lost = false; canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; }); canvas.addEventListener('webglcontextrestored', () => { this.lost = false; this.build(); this.dirty = true; o.restore && o.restore(); });
   }
   prog(v, f) { const gl = this.gl, p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS) && !gl.isContextLost()) throw Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw Error(gl.getProgramInfoLog(p)); const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i), k = a.name.replace('[0]', ''); u[k] = gl.getUniformLocation(p, a.name); } return { p, u }; }
@@ -138,7 +138,7 @@ class Stage {
     if (!this.E0) { this.E0 = [0, 0, 0]; for (const q of this.L) q.c.forEach((x, j) => this.E0[j] += x * q.d[2] * 2 / this.L.length); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.ms.f); gl.drawBuffers([gl.COLOR_ATTACHMENT0]); gl.viewport(0, 0, w, h); gl.clearColor(.1, .06, .04, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     let q = this.pTable; gl.useProgram(q.p); this.uniforms(q, L); gl.uniformMatrix4fv(q.u.VP, false, VP); gl.uniform1f(q.u.haveW, this.tex.W ? 1 : 0); this.bind(q, 'W', 1, this.tex.W || this.blank); gl.uniform3fv(q.u.E0, E0); gl.uniform3fv(q.u.KD, KEY); gl.bindVertexArray(this.quad); gl.depthMask(false); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.depthMask(true);
-    q = this.pPaper; gl.useProgram(q.p); this.uniforms(q, L); gl.uniformMatrix4fv(q.u.VP, false, VP); 'ABFC'.split('').forEach((n, i) => this.bind(q, n, i + 1, this.tex[n] || this.blank)); gl.uniform2fv(q.u.size, this.sheetSize); gl.uniform1f(q.u.fresh, this.fresh); gl.uniform1f(q.u.inkOn, this.inkOn); gl.uniform3fv(q.u.pen, this.pen || [.035, .032, .04]); gl.uniform3f(q.u.back, this.up, this.inkSide, 0); gl.uniform1f(q.u.gloss, this.gloss); gl.bindVertexArray(this.mesh.vao); gl.drawElements(gl.TRIANGLES, this.mesh.count, gl.UNSIGNED_INT, 0);
+    q = this.pPaper; gl.useProgram(q.p); this.uniforms(q, L); gl.uniformMatrix4fv(q.u.VP, false, VP); ['A', 'B', 'F', 'C', 'INK'].forEach((n, i) => this.bind(q, n, i + 1, this.tex[n] || this.blank)); gl.uniform2fv(q.u.size, this.sheetSize); gl.uniform1f(q.u.fresh, this.fresh); gl.uniform1f(q.u.inkOn, this.inkOn); gl.uniform3f(q.u.back, this.up, 0, 0); gl.uniform1f(q.u.gloss, this.gloss); gl.bindVertexArray(this.mesh.vao); gl.drawElements(gl.TRIANGLES, this.mesh.count, gl.UNSIGNED_INT, 0);
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.ms.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.cS.f); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(this.quad); let src = this.cS;
     if (!moving) { gl.bindFramebuffer(gl.FRAMEBUFFER, this.cB.f); q = this.pAdd; gl.useProgram(q.p); this.bind(q, 'A', 1, this.cA.t); this.bind(q, 'B', 2, this.cS.t); gl.uniform1f(q.u.k, 1 / (f + 1)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); [this.cA, this.cB] = [this.cB, this.cA]; src = this.cA; this.pass++; }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.cv.width, this.cv.height); q = this.pOut; gl.useProgram(q.p); this.bind(q, 'A', 1, src.t); gl.uniform2f(q.u.res, w, h); gl.uniform1f(q.u.expo, this.expo || .54); gl.uniform1f(q.u.vig, .3); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.bindVertexArray(null); this.dirty = false; return !moving && this.pass < this.passes;

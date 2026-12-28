@@ -56,7 +56,7 @@ class Origami {
   constructor(o = {}) {
     const w = (o.w || 1) / 2, h = (o.h || 1) / 2; this.w = w * 2; this.h = h * 2; this.o = o;
     /* a model can start from several pieces: each has its own shape on the sheet and its own place on the table */
-    const F = o.pieces ? o.pieces.map((p, i) => ({ id: uid++, poly: p.poly, T: p.T || ID, z: p.z ?? i, piece: i })) : [{ id: uid++, poly: o.poly || [[-w, -h], [w, -h], [w, h], [-w, h]], T: spin(o.turn || 0), z: 0 }];
+    const F = o.pieces ? o.pieces.flatMap((p, i) => (p.parts || [p.poly]).map((q, j) => ({ id: uid++, poly: q, T: p.T || ID, z: (p.z ?? i) + j * .001, piece: i, ...(p.wait ? { gone: true } : {}) }))) : [{ id: uid++, poly: o.poly || [[-w, -h], [w, -h], [w, h], [-w, h]], T: spin(o.turn || 0), z: 0 }];
     this.slits = []; F.forEach(f => f.s = this.slits); this.states = [F]; this.phases = []; this.steps = []; this.creases = []; this.open = []; this.parent = new Map();
   }
   get cur() { return this.states[this.states.length - 1]; }
@@ -77,7 +77,7 @@ class Origami {
       const seeds = new Set(at || (o.seed ? sel.filter(it => o.seed(it.f, mean(it.mv.map(p => ap(it.f.T, p))))) : o.pick.map(([x, y, k = 0]) => { x += .0013; y += .0009; const L = sel.filter(it => inside(it.mv.map(p => ap(it.f.T, p)), [x, y], -1e-6)).sort((a, b) => b.f.z - a.f.z); if (!L[k]) throw Error(`fold: no layer ${k} at ${x.toFixed(3)},${y.toFixed(3)}`); return L[k]; })));
       const todo = [...seeds]; while (todo.length) { const a = todo.pop(); for (const b of sel) if (!seeds.has(b)) for (const g of joined(a.f, a.mv, b.f, b.mv)) if (!onLine(g.map(p => ap(a.f.T, p)), P, n)) { seeds.add(b); todo.push(b); break; } }
       sel = sel.filter(it => seeds.has(it));
-    } else { if (o.test) sel = sel.filter(it => o.test(it.f)); if (o.pieceAt) { const id = this.pieceNear(...o.pieceAt); sel = sel.filter(it => it.f.piece === id); } if (o.where) sel = sel.filter(it => o.where(mean(it.mv.map(p => ap(it.f.T, p))))); }
+    } else { if (o.test) sel = sel.filter(it => o.test(it.f)); if (o.sheet) sel = sel.filter(it => o.sheet(mean(it.mv))); if (o.pieceAt) { const id = this.pieceNear(...o.pieceAt); sel = sel.filter(it => it.f.piece === id); } if (o.where) sel = sel.filter(it => o.where(mean(it.mv.map(p => ap(it.f.T, p))))); }
     if (!sel.length) throw Error('nothing to fold there');
     const R = refl(P, Q), zs = sel.map(it => it.f.z), hi = Math.max(...zs), lo = Math.min(...zs), top = Math.max(...S.map(f => f.z)), bot = Math.min(...S.map(f => f.z)), dir = o.behind ? -1 : 1;
     const mvIds = new Set(), F = [], a = this.states.length - 1; let far = null, fd = 0; const ext = [];
@@ -111,7 +111,9 @@ class Origami {
     const b = this.put(F.map(f => ({ ...f, T: mul(M, f.T), z: -f.z }))); this.phases.push({ kind: 'turn', a, b, cx, half: Math.max(bx[2] - cx, cx - bx[0]) }); return this;
   }
   rotate(deg) { const F = this.cur, a = this.states.length - 1, b = this.put(F.map(f => ({ ...f, T: mul(spin(deg), f.T) }))); this.phases.push({ kind: 'rot', a, b, deg }); return this; }
-  ink(list) { const a = this.states.length - 1; this.phases.push({ kind: 'ink', a, b: a, ink: list }); return this; }
+  /* pen marks, given on the table: outlines to fill (w 0) or lines w thick, each in its own colour. A short form: ['dot', x, y, r] */
+  ink(list) { const a = this.states.length - 1, el = (x, y, f) => Array.from({ length: 30 }, (_, i) => { const q = f(i / 15 * Math.PI); return [x + q[0], y + q[1]]; }), bow = (a, b, c) => Array.from({ length: 15 }, (_, i) => { const t = i / 14, u = 1 - t; return [0, 1].map(q => u * u * a[q] + 2 * u * t * b[q] + t * t * c[q]); });
+    this.phases.push({ kind: 'ink', a, b: a, ink: list.map(m => { if (!Array.isArray(m)) return m; const [k, x, y, ...r] = m, w = .0088, c = Math.cos, s = Math.sin; if (k === 'line') return { c: null, w, p: [[x, y], [r[0], r[1]]] }; if (k === 'curve') return { c: null, w, p: bow([x, y], [r[0], r[1]], [r[2], r[3]]) }; const R = r[0]; return { c: null, w: 0, p: el(x, y, k === 'nose' ? A => [R * 1.25 * c(A), R * .85 * s(A) - R * .25 * c(2 * A)] : k === 'eye' ? A => [R * .62 * c(A), R * 1.15 * s(A)] : A => [R * c(A), R * s(A)]) }; }) }); return this; }
 
   /* a fold where several parts move at once (squash, petal, reverse fold). Cuts are new creases; each plate is a part that keeps its shape
      and lands where its mirror lines put it. How it gets there is worked out by the paper solver in tools/bake.js */
@@ -156,9 +158,10 @@ class Origami {
     if (o.gap === undefined) { let best = null; const keep = [this.states.length, this.phases.length, this.creases.length]; for (const gap of [.5, .02, .98]) { this.reverse(P, Q, { ...o, gap }); const n = check(this.cur).length; this.states.length = keep[0]; this.phases.length = keep[1]; this.creases.length = keep[2]; if (!best || n < best[1]) best = [gap, n]; if (!n) break; } return this.reverse(P, Q, { ...o, gap: best[0] }); }
     const S = this.cur, u0 = unit(sub(Q, P)); let n = [-u0[1], u0[0]]; if (dot(sub(o.tip, P), n) < 0) n = sc(n, -1); const [tx, ty] = [o.tip[0] + .0013, o.tip[1] + .0009];
     const items = S.map(f => { if (f.gone) return { f, mv: null, st: f.poly }; const M = inv(f.T), [mv, st] = split(f.poly, ap(M, P), [M[0] * n[0] + M[2] * n[1], M[1] * n[0] + M[3] * n[1]]); return { f, mv, st }; }), can = items.filter(it => it.mv);
-    let at = can.filter(it => inside(it.mv.map(p => ap(it.f.T, p)), [tx, ty], -1e-6)).sort((a, b) => b.f.z - a.f.z); if (o.skip) at = at.slice(o.skip); if (o.take) at = at.slice(0, o.take); const k = o.half || at.length / 2; if (!at.length || k % 1) throw Error(`reverse fold: ${at.length} layers at the tip`);
+    const half_ = o.sets && (() => { const L = can.filter(it => o.sets === true || o.sets(it.f)).sort((a, b) => b.f.z - a.f.z); return [L.slice(0, L.length / 2), L.slice(L.length / 2)]; })();
+    let at = half_ ? [half_[0][half_[0].length - 1], half_[1][0]] : can.filter(it => inside(it.mv.map(p => ap(it.f.T, p)), [tx, ty], -1e-6)).sort((a, b) => b.f.z - a.f.z); if (o.skip) at = at.slice(o.skip); if (o.take) at = at.slice(0, o.take); const k = o.half || at.length / 2; if (!at.length || k % 1) throw Error(`reverse fold: ${at.length} layers at the tip`);
     const zf = at[k - 1].f.z, zb = at[k].f.z, flood = (seed, ok) => { const G = new Set(seed), todo = [...seed]; while (todo.length) { const a = todo.pop(); for (const b of can) if (!G.has(b) && ok(b)) for (const g of joined(a.f, a.mv, b.f, b.mv)) if (!onLine(g.map(p => ap(a.f.T, p)), P, n)) { G.add(b); todo.push(b); break; } } return [...G]; };
-    const tf = flood(at.slice(0, k), b => b.f.z >= zf), tb = flood(at.slice(k), b => b.f.z <= zb), R = refl(P, Q);
+    const tf = half_ ? half_[0] : flood(at.slice(0, k), b => b.f.z >= zf), tb = half_ ? half_[1] : flood(at.slice(k), b => b.f.z <= zb), R = refl(P, Q);
     /* the closed edge that joins front and back at the tip */
     let e = null, el = 0; for (const a of tf) for (const b of tb) for (const g of joined(a.f, a.mv, b.f, b.mv)) { const q = g.map(p => ap(a.f.T, p)), l = len(sub(q[0], q[1])); if (l > el && !onLine(q, P, n)) { el = l; e = q; } } if (!e) throw Error('reverse fold: front and back are not joined at the tip');
     let d = unit(sub(e[1], e[0])); if (dot(d, n) < 0) d = sc(d, -1); const V = add(e[0], sc(d, -dot(sub(e[0], P), n) / dot(d, n))); let m = [-d[1], d[0]]; if (dot(sub([tx, ty], V), m) < 0) m = sc(m, -1); let c = dot(u0, m) < 0 ? sc(u0, -1) : u0; const beta = Math.atan2(dot(c, m), dot(c, d)), out = beta > Math.PI / 2;
