@@ -16,7 +16,7 @@ class Sheet {
   constructor(g, sims = {}) {
     this.g = g; this.sims = sims; const F = g.cur, N = neighbours(F), edges = F.map(() => []); this.F = F;
     const crease = seg => { const m = [(seg[0][0] + seg[1][0]) / 2, (seg[0][1] + seg[1][1]) / 2]; let best = null; for (const c of g.creases) if (segDist(m, c.seg[0], c.seg[1]) < 2e-4 && (!best || c.ph < best.ph)) best = c; return best; };
-    this.E = N.map(({ i, j, seg }) => { const c = crease(seg); const e = { i, j, seg, from: c ? g.phases[c.ph] ? g.phases[c.ph].b : 1e9 : 1e9, s: c ? c.s || 1 : 1, w: c && c.w || 1 }; edges[i].push(e); edges[j].push(e); return e; });
+    this.E = N.map(({ i, j, seg }) => { const c = crease(seg); const e = { i, j, seg, from: c ? g.phases[c.ph] ? g.phases[c.ph].b : 1e9 : 1e9, s: c ? c.s || 1 : 1, wt: c && c.w || 1 }; edges[i].push(e); edges[j].push(e); return e; });
     /* how many layers lie on top of each other at most, over the whole model: thick stacks are pressed flatter */
     let most = 1; for (const S of g.states) { const G = S.filter(f => !f.gone).map(f => f.poly.map(p => ap(f.T, p))); for (const P of G) { const c = root.Fold.mean(P); most = Math.max(most, G.reduce((n, Q) => n + (inside(Q, c) ? 1 : 0), 0)); } } this.most = most; const k0 = clamp(9 / most, .3, 1); this.TH = .00115 * k0; this.GAP = .0036 * k0; this.SLOPE = .034 * Math.sqrt(k0); this.KER = most > 24 ? .015 : most > 14 ? .0105 : .005;
     /* cut every face into small pieces along one shared grid, with narrow strips beside each fold so that it can be round */
@@ -70,10 +70,10 @@ class Sheet {
     for (let v = 0; v < n; v++) {
       const k = this.k[v], f = A[k]; if (!live[f]) { x[v] = (bx[0] + bx[2]) / 2; y[v] = (bx[1] + bx[3]) / 2; z[v] = .001; continue; } const a = x[v], b = y[v], z0 = lift(f, a, b); let h = z0; const E = this.nearE[v], D = this.nearD[v], one = single(a, b);
       /* a crease that has been opened again: where the sheet lies alone it keeps a soft fold there */
-      if (one && this.folds[v]) { let up = 0; for (const [e, d] of this.folds[v]) { if (s < e.from || !same(S[A[e.i]].T, S[A[e.j]].T)) continue; const q = d / WIDE, am = .0056 * e.w; up += e.s * det(S[f].T) > 0 ? am * 6.75 * q * (1 - q) * (1 - q) : am * (1 - q) * (1 - q); } h += Math.min(up, .009); }
+      if (one && this.folds[v]) { let up = 0; for (const [e, d] of this.folds[v]) { if (s < e.from || !same(S[A[e.i]].T, S[A[e.j]].T)) continue; const q = d / WIDE, am = .0056 * e.wt; up += e.s * det(S[f].T) > 0 ? am * 6.75 * q * (1 - q) * (1 - q) : am * (1 - q) * (1 - q); } h += Math.min(up, .009); }
       for (let i = 0; i < E.length; i++) {
         const e = E[i], m = A[e.i === k ? e.j : e.i]; if (!live[m]) continue; if (m !== f && !same(S[f].T, S[m].T)) { const z1 = lift(m, a, b), r = clamp(.5 * Math.abs(z1 - z0) + .0012, .0014, .0045); if (D[i] < r) { const q = 1 - D[i] / r; h += Math.max(-.34 * THICK, Math.min(.34 * THICK, (z1 - z0) * .4)) * (1 - Math.sqrt(1 - q * q)); } }
-        else if (!one && s >= e.from) { const q = D[i] / NEAR; if (q < 1) { const am = .5 * THICK * e.w; h += e.s * det(S[f].T) > 0 ? am * 6.75 * q * (1 - q) * (1 - q) : am * (1 - q) * (1 - q); } }
+        else if (!one && s >= e.from) { const q = D[i] / NEAR; if (q < 1) { const am = .5 * THICK * e.wt; h += e.s * det(S[f].T) > 0 ? am * 6.75 * q * (1 - q) * (1 - q) : am * (1 - q) * (1 - q); } }
       }
       const r = Math.hypot(a, b); z[v] = h + .0011 * (1 + Math.sin(a * 5.3 + 1.1) * Math.cos(b * 4.4 - .6)) + .02 * Math.max(0, r - .42) ** 2 + .0004;
     }

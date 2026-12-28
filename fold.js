@@ -107,10 +107,11 @@ class Origami {
   crease(A, B, o) { return this.bring(A, B, o).unfold(); }
   /* turn the model over, left to right */
   turn(at) {
-    const F = this.cur, bx = boxOf(F.flatMap(f => f.poly.map(p => ap(f.T, p)))), cx = at ?? (bx[0] + bx[2]) / 2, M = [-1, 0, 0, 1, 2 * cx, 0], a = this.states.length - 1;
-    const b = this.put(F.map(f => ({ ...f, T: mul(M, f.T), z: -f.z }))); this.phases.push({ kind: 'turn', a, b, cx, half: Math.max(bx[2] - cx, cx - bx[0]) }); return this;
+    const F = this.cur, bx = boxOf(F.filter(f => !f.gone).flatMap(f => f.poly.map(p => ap(f.T, p)))), cx = at ?? (bx[0] + bx[2]) / 2, M = [-1, 0, 0, 1, 2 * cx, 0], a = this.states.length - 1;
+    /* pieces that still wait beside the table stay as they are */
+    const b = this.put(F.map(f => f.gone ? { ...f, z: -f.z } : { ...f, T: mul(M, f.T), z: -f.z })); this.phases.push({ kind: 'turn', a, b, cx, half: Math.max(bx[2] - cx, cx - bx[0]) }); return this;
   }
-  rotate(deg) { const F = this.cur, a = this.states.length - 1, b = this.put(F.map(f => ({ ...f, T: mul(spin(deg), f.T) }))); this.phases.push({ kind: 'rot', a, b, deg }); return this; }
+  rotate(deg) { const F = this.cur, a = this.states.length - 1, b = this.put(F.map(f => f.gone ? { ...f } : { ...f, T: mul(spin(deg), f.T) })); this.phases.push({ kind: 'rot', a, b, deg }); return this; }
   /* pen marks, given on the table: outlines to fill (w 0) or lines w thick, each in its own colour. A short form: ['dot', x, y, r] */
   ink(list) { const a = this.states.length - 1, el = (x, y, f) => Array.from({ length: 30 }, (_, i) => { const q = f(i / 15 * Math.PI); return [x + q[0], y + q[1]]; }), bow = (a, b, c) => Array.from({ length: 15 }, (_, i) => { const t = i / 14, u = 1 - t; return [0, 1].map(q => u * u * a[q] + 2 * u * t * b[q] + t * t * c[q]); });
     this.phases.push({ kind: 'ink', a, b: a, ink: list.map(m => { if (!Array.isArray(m)) return m; const [k, x, y, ...r] = m, w = .0088, c = Math.cos, s = Math.sin; if (k === 'line') return { c: null, w, p: [[x, y], [r[0], r[1]]] }; if (k === 'curve') return { c: null, w, p: bow([x, y], [r[0], r[1]], [r[2], r[3]]) }; const R = r[0]; return { c: null, w: 0, p: el(x, y, k === 'nose' ? A => [R * 1.25 * c(A), R * .85 * s(A) - R * .25 * c(2 * A)] : k === 'eye' ? A => [R * .62 * c(A), R * 1.15 * s(A)] : A => [R * c(A), R * s(A)]) }; }) }); return this; }
