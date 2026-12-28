@@ -42,7 +42,7 @@ root.Prints = {
   /* creases already made (red), the crease being made now (green) and pen marks (blue), drawn on the open sheet */
   marks(c, w, h, old, now) {
     const S = c.width, g = c.getContext('2d'), X = p => [(p[0] / w + .5) * S, (.5 - p[1] / h) * S]; g.globalCompositeOperation = 'source-over'; g.fillStyle = '#000'; g.fillRect(0, 0, S, S); g.globalCompositeOperation = 'lighter'; g.lineCap = 'butt'; g.lineJoin = 'round';
-    for (const [L, col] of [[old, '255,0,0'], [now, '0,255,0']]) for (const s of L) for (const [lw, a] of [[.0105, .1], [.0052, .2], [.0022, .7]]) { g.strokeStyle = `rgba(${col},${a})`; g.lineWidth = lw * S; g.beginPath(); g.moveTo(...X(s[0])); g.lineTo(...X(s[1])); g.stroke(); }
+    for (const [L, col] of [[old, '255,0,0'], [now, '0,255,0']]) for (const s of L) for (const [lw, a] of [[.0105, .1], [.0052, .2], [.0022, .7]]) { g.strokeStyle = `rgba(${col},${a * (s[2] || 1)})`; g.lineWidth = lw * S; g.beginPath(); g.moveTo(...X(s[0])); g.lineTo(...X(s[1])); g.stroke(); }
   },
   /* one side of the sheet beside the other: left the printed side, right the plain one. list: what is drawn, given on the table; faces: the parts that show there, the top one last */
   draw(cv, G, list, faces, pen) {

@@ -38,7 +38,7 @@ function look(dt, pos) {
 
 /* ---------- paper: shape, creases and pen marks for a moment ---------- */
 function creases(cv, p) {
-  const lo = Math.min(p.a, p.b), hi = Math.max(p.a, p.b), old = [], now = []; for (const e of sheet.E) if (e.from <= lo) old.push(e.seg); else if (e.from <= hi) now.push(e.seg); const cuts = []; for (const q of G.phases) if (q.kind === 'slit' && q.b <= hi) for (const g of q.segs) (q.b <= lo ? old : now).push(g); Prints.marks(cv, G.w, G.h, old, now);
+  const lo = Math.min(p.a, p.b), hi = Math.max(p.a, p.b), old = [], now = []; for (const e of sheet.E) if (e.from <= lo) old.push(e.w < 1 ? [...e.seg, e.w] : e.seg); else if (e.from <= hi) now.push(e.seg); const cuts = []; for (const q of G.phases) if (q.kind === 'slit' && q.b <= hi) for (const g of q.segs) (q.b <= lo ? old : now).push(g); Prints.marks(cv, G.w, G.h, old, now);
 }
 /* the parts of the paper that can be seen where something is drawn */
 function showing(p) {

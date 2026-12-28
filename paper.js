@@ -16,7 +16,7 @@ class Sheet {
   constructor(g, sims = {}) {
     this.g = g; this.sims = sims; const F = g.cur, N = neighbours(F), edges = F.map(() => []); this.F = F;
     const crease = seg => { const m = [(seg[0][0] + seg[1][0]) / 2, (seg[0][1] + seg[1][1]) / 2]; let best = null; for (const c of g.creases) if (segDist(m, c.seg[0], c.seg[1]) < 2e-4 && (!best || c.ph < best.ph)) best = c; return best; };
-    this.E = N.map(({ i, j, seg }) => { const c = crease(seg); const e = { i, j, seg, from: c ? g.phases[c.ph] ? g.phases[c.ph].b : 1e9 : 1e9, s: c ? c.s || 1 : 1 }; edges[i].push(e); edges[j].push(e); return e; });
+    this.E = N.map(({ i, j, seg }) => { const c = crease(seg); const e = { i, j, seg, from: c ? g.phases[c.ph] ? g.phases[c.ph].b : 1e9 : 1e9, s: c ? c.s || 1 : 1, w: c && c.w || 1 }; edges[i].push(e); edges[j].push(e); return e; });
     /* how many layers lie on top of each other at most, over the whole model: thick stacks are pressed flatter */
     let most = 1; for (const S of g.states) { const G = S.filter(f => !f.gone).map(f => f.poly.map(p => ap(f.T, p))); for (const P of G) { const c = root.Fold.mean(P); most = Math.max(most, G.reduce((n, Q) => n + (inside(Q, c) ? 1 : 0), 0)); } } this.most = most; const k0 = clamp(9 / most, .3, 1); this.TH = .00115 * k0; this.GAP = .0036 * k0; this.SLOPE = .034 * Math.sqrt(k0); this.KER = most > 24 ? .015 : most > 14 ? .0105 : .005;
     /* cut every face into small pieces along one shared grid, with narrow strips beside each fold so that it can be round */
